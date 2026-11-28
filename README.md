@@ -76,7 +76,7 @@ using HostUart = os::Uart<1>;
 using MotorCan = os::Fdcan<1>;
 
 // STM32H7 的普通 DMA 不能访问默认 DTCMRAM，接收缓冲放入 RAM_D2（自动按 32 字节对齐）
-BSP_RAM_D2_BSS std::array<std::uint8_t, 64> uartRxBuf{};
+RAM_D2_BSS std::array<std::uint8_t, 64> uartRxBuf{};
 std::array<std::uint8_t, 64> uartFrameBuf{};
 
 struct Command {
@@ -145,7 +145,7 @@ CREATE_THREAD_STATIC(controlTask, 2048, nullptr, os::rtos::thread::Priority::abo
 | 分阶段启动时序 | 最高优先级 `startup` 线程按序完成外设硬件初始化、全局 C++ 构造、`CREATE_THREAD_STATIC` 任务创建暂挂与 `InitLate` 业务接线，最后一次性放行全部工作线程 |
 | 受管外设 | CubeMX 生成 `huart1`、`hfdcan1`、`hspi2` 后，`NomadOS` 自动开放 `os::Uart<1>`、`os::Fdcan<1>`、`os::Spi<2>`；未调用 `init()` 的端口不占静态内存且保留原生 HAL 回调 |
 | RTOS 与时间单位 | `StaticThread`、`Mutex`、`Semaphore`、`MessageQueue`、`Timer` 通过对齐字节数组隐藏底层控制块，不向应用层暴露 `FreeRTOS.h`；超时接口直接接受 `units::time::milliseconds` |
-| 芯片内存段控制 | `<BSP/bsp.hpp>` 引入当前型号的 `memory.hpp`（如 `BSP_RAM_D1_BSS`、`BSP_RAM_D2_BSS`、`BSP_ITCMRAM_CODE`），显式控制 DMA 缓冲与高频代码放置区域 |
+| 芯片内存段控制 | `<BSP/bsp.hpp>` 引入当前型号的 `memory.hpp`（如 `RAM_D1_DATA`、`RAM_D2_BSS`、`ITCMRAM_CODE`），显式控制 DMA 缓冲与高频代码放置区域 |
 | 嵌入式工具库 | 默认链接 `etl::etl`（无堆定长容器）、`units::units`（物理量纲编译期检查）与 `eigen`（矩阵与刚体运动学运算） |
 
 ## 接入自定义板卡
