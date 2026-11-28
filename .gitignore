@@ -2,7 +2,3 @@
 /tmp/
 *.tmp
 /build/
-
-# Python 运行缓存
-__pycache__/
-*.py[cod]
