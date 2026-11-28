@@ -1,0 +1,6 @@
+# STM32 HAL component headers form an include cycle when clangd parses one of
+# them as a standalone header. Real source files keep USE_HAL_DRIVER unchanged.
+If:
+  PathMatch: 'BSP/board/[^/]+/generated/Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal(_.*)?\.h'
+CompileFlags:
+  Remove: [-DUSE_HAL_DRIVER]

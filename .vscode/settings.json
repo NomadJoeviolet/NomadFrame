@@ -1,0 +1,17 @@
+{
+    "clangd.enable": true,
+    "clangd.enableCodeCompletion": true,
+    "clangd.arguments": [
+        "--compile-commands-dir=${workspaceFolder}/build/O2",
+        "--query-driver=D:/IncludeAll/Tools/arm_none_eabi/bin/arm-none-eabi-*.exe",
+        "--log=verbose"
+    ],
+    "[cpp]": {
+        "editor.quickSuggestions": {
+            "other": "on",
+            "comments": "off",
+            "strings": "off"
+        },
+        "editor.suggestOnTriggerCharacters": true
+    }
+}

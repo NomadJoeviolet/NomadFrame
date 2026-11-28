@@ -1,0 +1,8 @@
+[submodule "BSP"]
+	path = BSP
+	url = https://github.com/NomadJoeviolet/NomadBSP.git
+	branch = main
+[submodule "NomadOS"]
+	path = NomadOS
+	url = https://github.com/NomadJoeviolet/NomadOS.git
+	branch = main

@@ -1,0 +1,120 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "default",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "NOMADOS_FDCAN_QUEUE_VERSION": "OFF"
+      }
+    },
+    {
+      "name": "Debug",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "O0",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    },
+    {
+      "name": "Release",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "FIRMWARE_OPTIMIZATION": "Os",
+        "FIRMWARE_DEBUG_LEVEL": "0"
+      }
+    },
+    {
+      "name": "O0",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "O0",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    },
+    {
+      "name": "O1",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "O1",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    },
+    {
+      "name": "O2",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "O2",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    },
+    {
+      "name": "O3",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "O3",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    },
+    {
+      "name": "Oz",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "Oz",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    },
+    {
+      "name": "Os",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARE_OPTIMIZATION": "Os",
+        "FIRMWARE_DEBUG_LEVEL": "3"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Debug",
+      "configurePreset": "Debug"
+    },
+    {
+      "name": "Release",
+      "configurePreset": "Release"
+    },
+    {
+      "name": "O0",
+      "configurePreset": "O0"
+    },
+    {
+      "name": "O1",
+      "configurePreset": "O1"
+    },
+    {
+      "name": "O2",
+      "configurePreset": "O2"
+    },
+    {
+      "name": "O3",
+      "configurePreset": "O3"
+    },
+    {
+      "name": "Oz",
+      "configurePreset": "Oz"
+    },
+    {
+      "name": "Os",
+      "configurePreset": "Os"
+    }
+  ]
+}
