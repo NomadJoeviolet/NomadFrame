@@ -17,15 +17,7 @@ set(NOMADOS_RTOS freertos CACHE STRING "Selected NomadOS RTOS backend")
 set(FIRMWARE_TOOLCHAIN gcc-arm-none-eabi CACHE STRING "Selected compiler toolchain")
 set_property(CACHE FIRMWARE_TOOLCHAIN PROPERTY STRINGS gcc-arm-none-eabi armclang iar-arm)
 
-# 优先使用业务工程本地 Boards/<board>，未提供时回退到 BSP 子模块内置参考板。
-if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/Boards/${BSP_BOARD}/board.cmake")
-    set(BSP_BOARD_DIR "${CMAKE_CURRENT_LIST_DIR}/Boards/${BSP_BOARD}")
-elseif(EXISTS "${CMAKE_CURRENT_LIST_DIR}/BSP/board/${BSP_BOARD}/board.cmake")
-    set(BSP_BOARD_DIR "${CMAKE_CURRENT_LIST_DIR}/BSP/board/${BSP_BOARD}")
-else()
-    message(FATAL_ERROR "BSP board is not supported: ${BSP_BOARD}")
-endif()
-include("${BSP_BOARD_DIR}/board.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/BSP/cmake/select_board.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/BSP/cmake/toolchain/select_toolchain.cmake")
 
 project(NomadFrame LANGUAGES C CXX ASM)

@@ -6,8 +6,7 @@
 
 ```text
 NomadFrame/
-├── App/                 # 用户业务代码层（默认仅含 CMakeLists.txt）
-├── Boards/              # 可选：项目专属板卡配置与 CubeMX 生成物（优先于 BSP/board/）
+├── App/                 # 用户业务代码层（可选在 App/board/<name>/ 放置自定义板卡，优先于 BSP/board/）
 ├── BSP/                 # Git 子模块 -> NomadBSP（硬件接口、芯片平台与默认参考板）
 ├── NomadOS/             # Git 子模块 -> NomadOS（启动入口、RTOS 抽象、受管外设与内置库）
 ├── init.cmd / init.ps1  # Windows 一键子模块绑定与工程初始化脚本（免 ExecutionPolicy 配置）
@@ -50,4 +49,4 @@ NomadFrame/
   git add BSP NomadOS
   git commit -m "更新：同步 BSP 与 NomadOS 子模块版本"
   ```
-- **自定义板级 CubeMX 引脚**：将板卡目录置于根下 `Boards/<board_name>/`（含 `board.cmake` 与 `generated/`），构建系统会自动优先采用本地板卡而不修改公共 `BSP` 子模块。
+- **自定义板级配置**：将项目专属板卡置于 `App/board/<board_name>/`（含 `board.cmake` 与 `generated/`），构建系统会自动优先采用 `App/board/` 下的板卡，找不到时回退至 `BSP/board/`，无需修改公共 `BSP` 子模块。
