@@ -182,6 +182,8 @@ cmake --preset O2 --fresh -DBSP_BOARD=my_board
 cmake --build --preset O2
 ```
 
+   若希望使用板卡自身的启动文件、链接脚本（`<board>/<编译器族>/` 优先于 `generated/`，链接脚本中需包含 `.nomados_init` 初始化表段，详见 `BSP/README.md`）与可选 `memory.hpp`，附加 `-DBSP_STARTUP_LINKER_SOURCE=BOARD` 即可。
+
 后续在 CubeMX 中调整外设或引脚并重新点击 Generate Code 后，直接执行构建即可自动增量编译并刷新可用外设掩码。
 
 ## CMake 预设与编译选项
@@ -200,6 +202,7 @@ cmake --build --preset O2
 | 名称 | 默认值 | 说明 |
 | :--- | :--- | :--- |
 | `BSP_BOARD` | `dm_mc02_h723` | 目标板卡名，优先查找 `App/board/<BSP_BOARD>`，回退查找 `BSP/board/<BSP_BOARD>` |
+| `BSP_STARTUP_LINKER_SOURCE` | `FRAMEWORK` | 启动文件、链接脚本与 `memory.hpp` 来源：`FRAMEWORK` 采用框架芯片目录，`BOARD` 采用当前板卡目录（`<编译器族>/` 优先于 `generated/`） |
 | `NOMADOS_RTOS` | `freertos` | RTOS 内核实现（`NomadOS/rtos/platform/` 下的目录名） |
 | `FIRMWARE_TOOLCHAIN` | `gcc-arm-none-eabi` | 交叉编译工具链 |
 | `NOMADOS_FDCAN_QUEUE_VERSION` | `OFF` | `OFF` 为中断直通低延迟版；`ON` 为带 RX 队列与共享 `FdcanTask` 线程版 |

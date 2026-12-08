@@ -11,8 +11,10 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build configuration" FORCE)
 endif()
 
-# 板型、RTOS 平台与编译工具链均由开发者在根作用域选择，三者正交解耦。
+# 板型、启动/链接来源、RTOS 平台与编译工具链均由开发者在根作用域选择，正交解耦。
 set(BSP_BOARD dm_mc02_h723 CACHE STRING "Selected BSP board")
+set(BSP_STARTUP_LINKER_SOURCE FRAMEWORK CACHE STRING "Selected startup file and linker script source")
+set_property(CACHE BSP_STARTUP_LINKER_SOURCE PROPERTY STRINGS FRAMEWORK BOARD)
 set(NOMADOS_RTOS freertos CACHE STRING "Selected NomadOS RTOS backend")
 set(FIRMWARE_TOOLCHAIN gcc-arm-none-eabi CACHE STRING "Selected compiler toolchain")
 set_property(CACHE FIRMWARE_TOOLCHAIN PROPERTY STRINGS gcc-arm-none-eabi armclang iar-arm)
