@@ -95,7 +95,7 @@ InitLate(setupApp) {
         }
     });
     if (HostUart::init() == HostUart::Status::ok) {
-        (void)HostUart::start<os::TransferMode::interrupt>({
+        (void)HostUart::start<os::TransferMode::dma>({
             .mode = os::uart::Mode::single_frame,
             .rx_buffer = uartRxBuf,
             .frame_buffer = uartFrameBuf,
