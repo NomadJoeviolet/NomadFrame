@@ -1,4 +1,40 @@
-# 临时目录和临时文件
+# 构建产物与编译索引缓存
+/build/
+/build[-_]*/
+/cmake-build-*/
+/compile_commands.json
+CMakeUserPresets.json
+/.cache/
+
+# IDE 与编辑器本地配置
+/.vscode/
+/.idea/
+*.code-workspace
+
+# 调试器与烧录器本地会话（Ozone / J-Link）
+*.jdebug
+*.jdebug.user
+*.jlink
+JLink.log
+*.svd
+
+# CubeMX 本地增量生成缓存
+.mxproject
+
+# AI 辅助开发过程目录
+/.superpowers/
+/docs/superpowers/
+/.claude/
+/.cursor/
+/.codex/
+/.gemini/
+
+# 临时文件、散落镜像与系统杂项
 /tmp/
 *.tmp
-/build/
+*.elf
+*.hex
+*.bin
+*.map
+.DS_Store
+Thumbs.db
