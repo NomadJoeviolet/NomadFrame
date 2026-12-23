@@ -82,11 +82,11 @@ std::array<std::uint8_t, 64> uartFrameBuf{};
 struct Command {
     float targetTorque{};
 };
-os::rtos::MessageQueue<Command, 4> cmdQueue{};
+constinit os::rtos::MessageQueue<Command, 4> cmdQueue{};
 
-// InitLate 在硬件初始化与全局 C++ 构造完成后、工作线程放行前串行执行
-InitLate(setupApp) {
-    (void)cmdQueue.init();
+// InitPostEnv（阶段 85）：在硬件中断开启前完成队列初始化与接收信号订阅
+InitPostEnv(prepareApp) {
+    if (!cmdQueue.init()) os::panic("cmdQueue init failed");
 
     HostUart::onReceive.connect([](std::span<const std::uint8_t> frame) {
         if (!frame.empty()) {
@@ -94,24 +94,30 @@ InitLate(setupApp) {
             (void)cmdQueue.sendFromThread(cmd, 0U);
         }
     });
-    if (HostUart::init() == HostUart::Status::ok) {
-        (void)HostUart::start<os::TransferMode::dma>({
-            .mode = os::uart::Mode::single_frame,
-            .rx_buffer = uartRxBuf,
-            .frame_buffer = uartFrameBuf,
-        });
-    }
-
     MotorCan::onReceive.connect([](const os::fdcan::RxFrame& rx) {
         (void)rx; // 在此解析电机反馈帧
     });
-    if (MotorCan::init() == MotorCan::Status::ok) {
-        (void)MotorCan::start();
+}
+
+// InitLate（阶段 95）：待全部模块的队列与信号订阅就绪后统一启动外设收发
+InitLate(startAppPeripherals) {
+    if (HostUart::init() != HostUart::Status::ok ||
+        HostUart::start<os::TransferMode::dma>({
+            .mode = os::uart::Mode::single_frame,
+            .rx_buffer = uartRxBuf,
+            .frame_buffer = uartFrameBuf,
+        }) != HostUart::Status::ok) {
+        os::panic("HostUart start failed");
+    }
+
+    if (MotorCan::init() != MotorCan::Status::ok ||
+        MotorCan::start() != MotorCan::Status::ok) {
+        os::panic("MotorCan start failed");
     }
 }
 
 // 注册 2048 B 静态栈控制线程，待全部 InitLate 完成后由内核统一唤醒执行
-CREATE_THREAD_STATIC(controlTask, 2048, nullptr, os::rtos::thread::Priority::aboveNormal) {
+CREATE_THREAD_STATIC(controlTask, 2048, nullptr, os::rtos::thread::Priority::CONTROL) {
     (void)argument;
     const auto period = os::rtos::Clock::ticksFromMsCeil(2U);
     auto nextWake = os::rtos::Clock::nowTicks();
@@ -142,7 +148,7 @@ CREATE_THREAD_STATIC(controlTask, 2048, nullptr, os::rtos::thread::Priority::abo
 | :--- | :--- |
 | 目录结构 | 仓库根下固定为 `App/`（业务源码与项目专属板卡）、`BSP/`（硬件抽象子模块）、`NomadOS/`（系统层子模块） |
 | 板级与生成物接入 | `select_board.cmake` 按 `App/board/<name>` -> `BSP/board/<name>` 顺序解析板卡；`cube.cmake` 只读接入 CubeMX 生成目录并自动拆分 `bsp::initCore()` 与 `bsp::initPeripherals()` |
-| 分阶段启动时序 | 最高优先级 `startup` 线程按序完成外设硬件初始化、全局 C++ 构造、`CREATE_THREAD_STATIC` 任务创建暂挂与 `InitLate` 业务接线，最后一次性放行全部工作线程 |
+| 分阶段启动时序 | 最高优先级 `startup` 线程按序完成外设硬件初始化、全局 C++ 构造、`CREATE_THREAD_STATIC` 任务创建暂挂、`InitPostEnv` 资源与订阅准备及 `InitLate` 外设统一启动，最后一次性放行全部工作线程 |
 | 受管外设 | CubeMX 生成 `huart1`、`hfdcan1`、`hspi2` 后，`NomadOS` 自动开放 `os::Uart<1>`、`os::Fdcan<1>`、`os::Spi<2>`；未调用 `init()` 的端口不占静态内存且保留原生 HAL 回调 |
 | RTOS 与时间单位 | `StaticThread`、`Mutex`、`Semaphore`、`MessageQueue`、`Timer` 通过对齐字节数组隐藏底层控制块，不向应用层暴露 `FreeRTOS.h`；超时接口直接接受 `units::time::milliseconds` |
 | 芯片内存段控制 | `<BSP/bsp.hpp>` 引入当前型号的 `memory.hpp`（如 `RAM_D1_DATA`、`RAM_D2_BSS`、`ITCMRAM_CODE`），显式控制 DMA 缓冲与高频代码放置区域 |
@@ -154,7 +160,8 @@ CREATE_THREAD_STATIC(controlTask, 2048, nullptr, os::rtos::thread::Priority::abo
 
 1. **使用 CubeMX 生成工程**：将 `.ioc` 保存在 `App/board/my_board/generated/` 下，`Project Manager -> Toolchain / IDE` 选择 **CMake**：
    - 不要勾选 CubeMX 内置的 FreeRTOS / CMSIS-RTOS / ThreadX（内核由 `NomadOS` 接管，误勾会在 CMake 配置阶段直接报错提示）；
-   - 若某外设需使用 `NomadOS` 的中断或 DMA 异步托管模式，在 `Project Manager -> Advanced Settings -> Register Callback` 中将该外设设为 `ENABLE`，随后点击 **Generate Code**。
+   - 若某外设需使用 `NomadOS` 的中断或 DMA 异步托管模式，在 `Project Manager -> Advanced Settings -> Register Callback` 中将该外设设为 `ENABLE`；
+   - 在 `NVIC` 页面将受管通信外设及其关联 DMA 的抢占优先级设为 `5 ~ 14`（4 位优先级下勿保留默认的 `0`，串口 RX DMA 设为 `Circular` 模式），随后点击 **Generate Code**。
 
 2. **创建 `App/board/my_board/board.cmake`**：声明芯片与内核参数（以 `STM32H723VGT6` 为例）：
 
@@ -182,7 +189,7 @@ cmake --preset O2 --fresh -DBSP_BOARD=my_board
 cmake --build --preset O2
 ```
 
-   若希望使用板卡自身的启动文件、链接脚本（`<board>/<编译器族>/` 优先于 `generated/`，链接脚本中需包含 `.nomados_init` 初始化表段，详见 `BSP/README.md`）与可选 `memory.hpp`，附加 `-DBSP_STARTUP_LINKER_SOURCE=BOARD` 即可。
+   默认 `BSP_STARTUP_LINKER_SOURCE=FRAMEWORK` 当前已内置 `STM32H723` 与 `STM32G474` 的启动文件、多域链接脚本与 `memory.hpp`；接入其他型号或希望使用板卡自身的启动文件、链接脚本（`<board>/<编译器族>/` 优先于 `generated/`，链接脚本中需包含 `.nomados_init` 初始化表段，详见 `BSP/README.md`）与可选 `memory.hpp` 时，附加 `-DBSP_STARTUP_LINKER_SOURCE=BOARD` 即可。
 
 后续在 CubeMX 中调整外设或引脚并重新点击 Generate Code 后，直接执行构建即可自动增量编译并刷新可用外设掩码。
 
@@ -207,7 +214,7 @@ cmake --build --preset O2
 | `FIRMWARE_TOOLCHAIN` | `gcc-arm-none-eabi` | 交叉编译工具链 |
 | `NOMADOS_FDCAN_QUEUE_VERSION` | `OFF` | `OFF` 为中断直通低延迟版；`ON` 为带 RX 队列与共享 `FdcanTask` 线程版 |
 | `NOMADOS_CAN_QUEUE_VERSION` | `OFF` | `OFF` 为中断直通版；`ON` 为带 RX 队列与共享 `CanTask` 线程版 |
-| `NOMADOS_RTOS_DYNAMIC_THREADS` | `OFF` | 是否启用动态栈线程 `DynamicThread` |
+| `NOMADOS_RTOS_DYNAMIC_THREADS` | `OFF` | 默认关闭内核动态堆（`0 B` 堆开销）；设为 `ON` 可启用动态栈线程 `DynamicThread` 与 FreeRTOS `heap_4`（默认 `24576 B`，可通过 `NOMADOS_RTOS_HEAP_BYTES` 覆盖） |
 | `NOMADOS_<PERIPH>_RUNTIME_MASK` | `BSP_<PERIPH>_AVAILABLE_MASK` | 受管外设逻辑端口位掩码（默认开放板级已生成的全部实例；可在 `App/CMakeLists.txt` 按需收敛或设为 `0u` 关闭） |
 
 ## 子模块更新与组件文档
